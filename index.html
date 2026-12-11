@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة HydroPulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06182A;
+  --panel:#0C2740;
+  --panel-2:#123452;
+  --line:#25506F;
+  --ink:#EAF4FB;
+  --ink-dim:#A3BDD0;
+  --water:#3BA6EC;
+  --waste:#FF5468;
+  --gain:#1FD8B3;
+  --volt:#FFCB3D;
+  --display:'Reem Kufi','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --body:'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;
+  background-image:radial-gradient(1200px 500px at 85% -10%,#0E3556 0%,transparent 60%)}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;line-height:1.3}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}
+a{color:var(--water)}
+:focus-visible{outline:3px solid var(--volt);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 56px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;margin-bottom:18px}
+header h1{font-size:clamp(28px,4.2vw,44px)}
+header p{margin:0;color:var(--ink-dim);max-width:60ch}
+.badge{display:inline-block;font-size:12.5px;line-height:1;padding:4px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.b-measured{background:var(--gain);color:#032E26}
+.b-published{background:var(--water);color:#04243B}
+.b-expert{background:var(--volt);color:#3A2A00}
+.b-calc{background:#DCE8F1;color:#0A2438}
+.b-assumed{background:transparent;color:var(--ink);border:1.5px dashed var(--ink-dim)}
+.stage{display:grid;grid-template-columns:340px 1fr;grid-template-areas:"controls hero";gap:18px;align-items:start}
+.controls{grid-area:controls}.hero{grid-area:hero;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.controls .panel{display:flex;flex-direction:column;gap:16px}
+.field label,.field .lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:500;margin-bottom:6px}
+.field .val{color:var(--volt);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--volt);height:28px;margin:0}
+input[type=number]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;direction:ltr;text-align:end}
+.hint{font-size:13.5px;color:var(--ink-dim);margin:4px 0 0}
+details.adv{border-top:1px solid var(--line);padding-top:12px}
+details.adv summary{cursor:pointer;font-weight:600}
+details.adv .field{margin-top:12px}
+.profile{position:relative}
+.profile svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--body);fill:var(--ink);font-size:14px;direction:rtl;unicode-bidi:plaintext}
+svg .dim{fill:var(--ink-dim)}
+.flow{stroke-dasharray:14 12;animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.spin{transform-origin:380px 0;animation:spin 3.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.headline{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:2px 0 6px}
+.headline .big{font-family:var(--display);font-weight:700;font-size:clamp(44px,8vw,84px);line-height:1;color:var(--volt)}
+.headline .big.neg{color:var(--waste)}
+.headline .unit{font-size:clamp(20px,3vw,30px);font-weight:600}
+.headline .cap{flex-basis:100%;color:var(--ink-dim);margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card .k{color:var(--ink-dim);font-size:14px}
+.card .v{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.25;margin-top:2px}
+.card .v small{font-family:var(--body);font-size:15px;font-weight:500;color:var(--ink-dim)}
+.card .s{font-size:13px;color:var(--ink-dim);margin-top:4px}
+.below{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.bal{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.bal .r{display:grid;grid-template-columns:150px 1fr 86px;gap:10px;align-items:center;font-size:14.5px}
+.bal .track{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.bal .fill{height:100%;border-radius:7px;transition:width .35s ease}
+.bal .t{text-align:end}
+.f-waste{background:var(--waste)}.f-gain{background:var(--gain)}.f-mute{background:#5E7F98}.f-water{background:var(--water)}
+.verdict{font-weight:700;margin:6px 0 10px}
+.verdict.ok{color:var(--gain)}.verdict.no{color:var(--waste)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checks li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font-size:14.5px}
+.checks .ic{font-weight:700;text-align:center}
+.checks .y{color:var(--gain)}.checks .n{color:var(--waste)}
+.note{background:var(--panel-2);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14.5px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{background:var(--volt);color:#2A1E00;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.copied{color:var(--gain);font-size:14px}
+.sources{margin-top:18px}
+.sources summary{cursor:pointer;font-weight:600}
+.sources ul{margin:10px 0 0;padding-inline-start:20px;color:var(--ink-dim);font-size:14.5px}
+.sources li{margin-bottom:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:13.5px;color:var(--ink-dim);align-items:center}
+.disc{margin-top:18px;color:var(--ink-dim);font-size:14px;max-width:80ch}
+h2{font-size:20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body{overflow-x:hidden}
+@media (max-width:900px){
+  .stage{grid-template-columns:1fr;grid-template-areas:"hero" "controls"}
+  .below{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .bal .r{grid-template-columns:1fr 70px;grid-template-areas:"l t" "tr tr"}
+  .bal .r span:first-child{grid-area:l}.bal .r .track{grid-area:tr}.bal .r .t{grid-area:t}
+}
+@media (prefers-reduced-motion:reduce){.flow,.spin{animation:none}.bal .fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>حاسبة HydroPulse</h1>
+  <p>كم كهرباء تُهدر اليوم في صمام عند مدخل الخزان؟ الأرقام الافتراضية من حالة أبها، وعدّلها لموقعك.</p>
+</header>
+
+<div class="stage">
+  <aside class="controls">
+    <div class="panel">
+      <h2>أرقام الموقع</h2>
+      <div class="field">
+        <label for="q"><span>التدفق (لتر/ثانية)</span><span class="val num" id="qv"></span></label>
+        <input type="range" id="qs" min="-1" max="4.2" step="0.01" aria-label="التدفق بمقياس لوغاريتمي">
+        <input type="number" id="q" min="0.1" max="15000" step="any" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="pin"><span>ضغط الخط قبل الصمام (بار)</span><span class="val num" id="pinv"></span></label>
+        <input type="range" id="pin" min="1" max="60" step="0.05">
+      </div>
+      <div class="field">
+        <label for="pout"><span>الضغط المطلوب عند الخزان (بار)</span><span class="val num" id="poutv"></span></label>
+        <input type="range" id="pout" min="0" max="20" step="0.05">
+      </div>
+      <div class="field">
+        <label for="eta"><span>كفاءة التوربين والمولد</span><span class="val num" id="etav"></span></label>
+        <input type="range" id="eta" min="5" max="90" step="1">
+        <p class="hint">النماذج الصغيرة المنشورة: 12 إلى 25%. المواقع الكبيرة: افتراض.</p>
+      </div>
+      <div class="field">
+        <label for="avail"><span>نسبة ساعات التشغيل</span><span class="val num" id="availv"></span></label>
+        <input type="range" id="avail" min="20" max="100" step="1">
+      </div>
+      <div class="field">
+        <label for="diam"><span>قطر الأنبوب (ملم)</span></label>
+        <input type="number" id="diam" min="5" max="4000" step="any" inputmode="decimal">
+      </div>
+      <details class="adv">
+        <summary>ثوابت الحساب</summary>
+        <div class="field"><label for="tariff"><span>التعرفة (ريال/كيلوواط ساعة)</span><span class="badge b-published">منشور</span></label><input type="number" id="tariff" step="0.01" min="0"></div>
+        <div class="field"><label for="ef"><span>انبعاث الشبكة (غرام CO₂/كيلوواط ساعة)</span><span class="badge b-published">منشور</span></label><input type="number" id="ef" step="0.1" min="0"></div>
+        <div class="field"><label for="res"><span>استهلاك الفرد السكني (كيلوواط ساعة/سنة)</span><span class="badge b-published">منشور</span></label><input type="number" id="res" step="1" min="1"></div>
+        <div class="field"><label for="pump"><span>كفاءة المضخة (للحالة الثالثة)</span><span class="badge b-assumed">افتراض</span></label><input type="number" id="pump" step="1" min="10" max="95"></div>
+      </details>
+    </div>
+  </aside>
+
+  <section class="hero" aria-live="polite">
+    <div class="panel">
+      <div class="headline">
+        <span class="big num" id="bigv"></span><span class="unit" id="bigu"></span>
+        <p class="cap" id="bigc"></p>
+      </div>
+      <div class="profile" id="profile"></div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="below">
+      <div class="panel">
+        <h2>موازنة الطاقة</h2>
+        <div class="bal" id="bal"></div>
+      </div>
+      <div class="panel">
+        <h2>هل الموقع مؤهل؟</h2>
+        <p class="hint">التوربين يحل محل صمام موجود يخفض الضغط على خط جاذبية.</p>
+        <p class="verdict" id="verdict"></p>
+        <ul class="checks" id="checks"></ul>
+      </div>
+    </div>
+
+    <div class="note" id="pnote"></div>
+
+    <div class="actions">
+      <button type="button" class="btn" id="copy">نسخ الملخص</button>
+      <span class="copied" id="copied" role="status"></span>
+    </div>
+
+    <div class="legend" aria-label="دليل الوسوم">
+      <span class="badge b-measured">مقاس</span><span class="badge b-published">منشور</span><span class="badge b-expert">تصريح خبير</span><span class="badge b-calc">محسوب</span><span class="badge b-assumed">افتراض</span>
+    </div>
+
+    <details class="panel sources">
+      <summary>المصادر وما يعنيه كل وسم</summary>
+      <ul>
+        <li>كفاءة 12 إلى 25% وفرق ضغط 0.4 إلى 0.5 بار لتوربين 12 فولت: Marwani وآخرون (2021)، Indonesian Journal of Engineering and Science 2(3)، DOI 10.51630/ijes.v2i3.27.</li>
+        <li>خطوط النقل السعودية: Itani وSoliman وKahil (2020)، Energy 211:118613، DOI 10.1016/j.energy.2020.118613 (5,751 كيلوواط، محاكاة).</li>
+        <li>انبعاث الشبكة 596.7 غرام CO₂ لكل كيلوواط ساعة: IEA 2025، كما وردت في وثيقة ABB عن معاملات انبعاث الكهرباء.</li>
+        <li>استهلاك الفرد السكني 4,570 كيلوواط ساعة في 2024: الهيئة العامة للإحصاء، كما نقلته أرقام.</li>
+        <li>تعرفة القطاع الصناعي المرتبط بشبكة النقل أو التوزيع 23 هللة/كيلوواط ساعة من 1 يناير 2027: إعلان Saudi Energy، أكتوبر 2026 (قبل ضريبة القيمة المضافة). تعرفة القطاع الحكومي 35 هللة، ولم نستخدمها لنبقى متحفظين.</li>
+        <li>مقاس: جهد 12.28 فولت بلا حمل من توربين الفريق عند 1.25 بار. القدرة تحت حمل لم تُقس بعد.</li>
+        <li>تصريح خبير: أرقام أبها (16 بار يُخفَّض إلى 1 بار، توربين عند 14 بار، 1.3 ميغاواط) وضغوط الخطوط ومعايير القطر والسرعة (300 ملم و2.5 م/ث) من لقاءات مع مهندسين. غير منشورة، وقدرة أبها تقدير مدير المشروع وليست تشغيلًا مثبتًا.</li>
+      </ul>
+    </details>
+    <p class="disc">كل الأرقام حسابات تقديرية: القدرة = الضغط المهدور × التدفق × الكفاءة. لا تُعرض على أنها قياسات لجهاز الفريق.</p>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+  var PRESETS=[
+    {id:'abha',name:'أبها، مدخل خزان',badge:['expert','تصريح خبير'],
+     v:{q:1160,pin:15,pout:1,eta:80,avail:80,diam:700,valve:true},
+     note:'تصريح مدير المشروع: الخط يصل بضغط 16 بار ويُخفَّض إلى 1 بار قبل الخزان، والتوربين يعمل عند 14 بار وناتجه 1.3 ميغاواط. التدفق هنا محسوب من هذا الناتج بكفاءة 80% افتراضًا، والقطر افتراض لأن المهندس لم يتذكره. قال أيضًا إنهم لم يجربوه فترة طويلة.'}
+  ];
+  var S={mode:'B',preset:'abha',tariff:0.23,ef:596.7,res:4570,pump:75};
+  var $=function(id){return document.getElementById(id)};
+
+  function nf(x,d){return Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+  function sig(x){var a=Math.abs(x);return a>=100?nf(x,0):a>=10?nf(x,1):nf(x,2)}
+  function power(W){var a=Math.abs(W);
+    if(a>=1e6)return{v:sig(W/1e6),u:'ميغاواط'};
+    if(a>=1e3)return{v:sig(W/1e3),u:'كيلوواط'};
+    return{v:sig(W),u:'واط'}}
+  function energy(kWh){var a=Math.abs(kWh);
+    if(a>=2e7)return{v:sig(kWh/1e6),u:'غيغاواط ساعة'};
+    if(a>=1e5)return{v:sig(kWh/1e3),u:'ميغاواط ساعة'};
+    return{v:sig(kWh),u:'كيلوواط ساعة'}}
+  function money(x){var a=Math.abs(x);
+    if(a>=1e6)return{v:nf(x/1e6,2),u:'مليون ريال'};
+    if(a>=1e3)return{v:nf(x,0),u:'ريال'};
+    return{v:nf(x,1),u:'ريال'}}
+  function co2(kg){var t=kg/1000,a=Math.abs(t);
+    if(a>=1000)return{v:nf(t,0),u:'طن'};
+    if(a>=1)return{v:nf(t,1),u:'طن'};
+    return{v:nf(kg,1),u:'كيلوغرام'}}
+
+  function read(){
+    var q=parseFloat($('q').value)||0.1;
+    return{q:q,pin:parseFloat($('pin').value),pout:parseFloat($('pout').value),
+      eta:parseFloat($('eta').value)/100,avail:parseFloat($('avail').value)/100,
+      diam:parseFloat($('diam').value)||1,
+      tariff:parseFloat($('tariff').value)||0,ef:parseFloat($('ef').value)||0,
+      res:parseFloat($('res').value)||1,pump:(parseFloat($('pump').value)||75)/100}
+  }
+  function calc(s){
+    var dP=Math.max(s.pin-s.pout,0);
+    var hyd=dP*1e5*(s.q/1000);
+    var gen=s.eta*hyd;
+    var extra=hyd/s.pump;
+    var net=S.mode==='C'?gen-extra:gen;
+    var kWh=net/1000*8760*s.avail;
+    var D=s.diam/1000,area=Math.PI*D*D/4,vel=(s.q/1000)/area;
+    return{dP:dP,hyd:hyd,gen:gen,extra:extra,net:net,kWh:kWh,vel:vel,
+      sar:kWh*s.tariff,kg:kWh*s.ef/1000,people:kWh/s.res}
+  }
+
+  function setPreset(id){
+    var p=PRESETS.filter(function(x){return x.id===id})[0];if(!p)return;
+    S.preset=id;var v=p.v;
+    $('q').value=v.q;$('pin').value=v.pin;$('pout').value=v.pout;$('eta').value=v.eta;
+    $('avail').value=v.avail;$('diam').value=v.diam;
+    render();
+  }
+
+  function profileSVG(s,c){
+    var W=760,H=330,x0=60,xA=285,xB=475,x1=730,top=28,bot=218;
+    var maxP=Math.max(s.pin,1);if(S.mode==='C')maxP=Math.max(maxP,s.pin+c.dP);
+    maxP*=1.12;
+    var Y=function(p){return bot-(p/maxP)*(bot-top)};
+    var yi=Y(s.pin),yo=Y(Math.min(s.pout,s.pin)),cx=(xA+xB)/2;
+    var col=S.mode==='B'?'var(--gain)':'var(--waste)';
+    var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="مخطط الضغط على طول الخط: ينخفض من '+nf(s.pin,1)+' بار إلى '+nf(s.pout,1)+' بار عند الموقع">';
+    o+='<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#FF5468" fill-opacity=".16"/><line x1="0" y1="0" x2="0" y2="9" stroke="#FF5468" stroke-width="3"/></pattern>';
+    o+='<linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FD8B3" stop-opacity=".75"/><stop offset="1" stop-color="#1FD8B3" stop-opacity=".18"/></linearGradient></defs>';
+    var step=maxP>30?10:maxP>12?5:maxP>5?2:1;
+    for(var g=0;g<=maxP;g+=step){
+      var gy=Y(g);
+      o+='<line x1="'+x0+'" x2="'+x1+'" y1="'+gy+'" y2="'+gy+'" stroke="#25506F" stroke-opacity=".55" stroke-width="1"/>';
+      o+='<text x="'+(x0-10)+'" y="'+(gy+4)+'" text-anchor="end" class="dim" style="direction:ltr;unicode-bidi:isolate">'+g+'</text>';
+    }
+    o+='<text x="14" y="16" class="dim">بار</text>';
+    var area='M'+xA+','+yi+' C'+(xA+75)+','+yi+' '+(xB-75)+','+yo+' '+xB+','+yo+' L'+xB+','+yi+' Z';
+    o+='<path d="'+area+'" fill="'+(S.mode==='B'?'url(#gg)':'url(#hatch)')+'" stroke="'+col+'" stroke-width="1.5"/>';
+    if(S.mode==='C'){
+      var yh=Y(s.pin+c.dP);
+      o+='<path d="M'+x0+','+yh+' L'+xA+','+yh+' C'+(xA+75)+','+yh+' '+(xB-75)+','+yi+' '+xB+','+yi+'" fill="none" stroke="var(--waste)" stroke-width="2.5" stroke-dasharray="7 6"/>';
+      o+='<text x="'+(x0+110)+'" y="'+(yh-8)+'" text-anchor="middle" style="fill:var(--waste)">ضغط إضافي تضخه المضخة</text>';
+    }
+    o+='<path d="M'+x0+','+yi+' L'+xA+','+yi+' C'+(xA+75)+','+yi+' '+(xB-75)+','+yo+' '+xB+','+yo+' L'+x1+','+yo+'" fill="none" stroke="var(--water)" stroke-width="4" stroke-linecap="round"/>';
+    o+='<text x="'+(x0+110)+'" y="'+(yi+(S.mode==='C'?24:-10))+'" text-anchor="middle">ضغط الخط '+nf(s.pin,1)+' بار</text>';
+    o+='<text x="'+(x1-95)+'" y="'+(yo-10)+'" text-anchor="middle">عند الخزان '+nf(s.pout,1)+' بار</text>';
+    var bx=xB+14;
+    o+='<path d="M'+bx+','+yi+' L'+(bx+8)+','+yi+' L'+(bx+8)+','+yo+' L'+bx+','+yo+'" fill="none" stroke="'+col+'" stroke-width="2"/>';
+    o+='<text x="'+(bx+16)+'" y="'+((yi+yo)/2+5)+'" text-anchor="end" style="fill:'+col+';font-weight:600">'+nf(c.dP,1)+' بار</text>';
+    var my=(yi+yo)/2;
+    if(S.mode==='B'||S.mode==='C'){
+      o+='<g transform="translate('+(cx-380)+','+my+')"><circle cx="380" cy="0" r="22" fill="var(--bg)" stroke="var(--gain)" stroke-width="3"/><g class="spin"><path d="M380,0 L380,-17 M380,0 L394.7,8.5 M380,0 L365.3,8.5" stroke="var(--gain)" stroke-width="5" stroke-linecap="round"/></g></g>';
+    }else{
+      o+='<g transform="translate('+cx+','+my+')"><path d="M-18,-16 L0,0 L-18,16 Z M18,-16 L0,0 L18,16 Z" fill="var(--bg)" stroke="var(--waste)" stroke-width="3" stroke-linejoin="round"/><path d="M0,0 L0,-26 M-8,-26 L8,-26" stroke="var(--waste)" stroke-width="3" stroke-linecap="round"/></g>';
+    }
+    var cap=S.mode==='A'?'صمام يهدر الفرق حرارة':S.mode==='B'?'توربين يستردّ الفرق':'توربين يضيف حِملًا على المضخة';
+    o+='<text x="'+(cx-100)+'" y="'+(Math.min(my+46,bot-6))+'" text-anchor="middle" style="fill:'+col+';font-weight:600">'+cap+'</text>';
+    o+='<rect x="'+x0+'" y="252" width="'+(x1-x0)+'" height="26" rx="13" fill="#0A2036" stroke="#25506F"/>';
+    o+='<line class="flow" x1="'+(x0+16)+'" x2="'+(x1-16)+'" y1="265" y2="265" stroke="var(--water)" stroke-width="5" stroke-linecap="round"/>';
+    o+='<text x="'+x0+'" y="304" class="dim" text-anchor="end">خط الجاذبية</text>';
+    o+='<text x="'+cx+'" y="304" text-anchor="middle" class="dim">موقع التركيب</text>';
+    o+='<text x="'+x1+'" y="304" text-anchor="start" class="dim">الخزان</text>';
+    o+='</svg>';
+    return o;
+  }
+
+  function render(){
+    var s=read(),c=calc(s);
+    var p=PRESETS.filter(function(x){return x.id===S.preset})[0];
+    $('qv').textContent=nf(s.q,s.q<10?2:s.q<100?1:0);
+    $('qs').value=Math.log10(Math.max(s.q,0.1));
+    $('pinv').textContent=nf(s.pin,1);$('poutv').textContent=nf(s.pout,1);
+    $('etav').textContent=Math.round(s.eta*100)+'%';$('availv').textContent=Math.round(s.avail*100)+'%';
+
+    var big,cap,neg=false;
+    if(S.mode==='A'){big=power(c.hyd);cap='تُهدر الآن في الصمام كحرارة (الضغط المهدور × التدفق). التوربين يستردّ جزءًا منها.'}
+    else if(S.mode==='B'){big=power(c.gen);cap='كهرباء يولّدها التوربين بدل أن يهدرها الصمام. المضخة لا تتأثر لأن فرق الضغط نفسه.'}
+    else{big=power(c.net);neg=c.net<0;cap=neg?'صافي خسارة: المضخة تستهلك أكثر مما يولّده التوربين، لأنه يضيف فرق ضغط لم يكن موجودًا.':'صافي الطاقة بعد حِمل المضخة.'}
+    $('bigv').textContent=(neg?'−':'')+big.v.replace('-','');$('bigv').className='big num'+(neg?' neg':'');
+    $('bigu').textContent=big.u;$('bigc').textContent=cap;
+
+    $('profile').innerHTML=profileSVG(s,c);
+
+    var en=energy(c.kWh),mo=money(c.sar),cg=co2(c.kg);
+    var k1=S.mode==='A'?'قابل للاسترداد سنويًا':S.mode==='B'?'طاقة سنوية':'صافي الطاقة سنويًا';
+    var ppl=c.people;
+    var pt=ppl<1&&ppl>-1?'أقل من مقيم واحد':'نحو '+nf(Math.abs(ppl),0)+' مقيم';
+    if(ppl<=-1)pt='عجز يعادل '+nf(Math.abs(ppl),0)+' مقيم';
+    var sgn=c.kWh<0?'−':'';
+    var potential=S.mode==='A'?c.gen/1000*8760*s.avail:c.kWh;
+    if(S.mode==='A'){en=energy(potential);mo=money(potential*s.tariff);cg=co2(potential*s.ef/1000);ppl=potential/s.res;pt=ppl<1?'أقل من مقيم واحد':'نحو '+nf(ppl,0)+' مقيم';sgn=''}
+    $('cards').innerHTML=
+      card(k1,sgn+en.v.replace('-',''),en.u,'عند تشغيل '+Math.round(s.avail*100)+'% من ساعات السنة')+
+      card('القيمة بتعرفة '+nf(s.tariff,2)+' ريال',sgn+mo.v.replace('-',''),mo.u,'قبل ضريبة القيمة المضافة')+
+      card('CO₂ المتجنَّب',sgn+cg.v.replace('-',''),cg.u,'بمتوسط انبعاث الشبكة '+nf(s.ef,1)+' غرام/كيلوواط ساعة')+
+      card('ما يكفي من السكان','',pt,'بمتوسط الاستهلاك السكني للفرد');
+    function card(k,v,u,sub){return '<div class="card"><div class="k">'+k+'</div><div class="v">'+(v?'<span class="num">'+v+'</span> ':'')+'<small>'+u+'</small></div><div class="s">'+sub+'</div></div>'}
+
+    var rows=[];
+    if(S.mode==='A'){rows=[['طاقة تُهدر في الصمام',c.hyd,'f-waste'],['مولَّد',0,'f-gain'],['فاقد التوربين والمولد',0,'f-mute']]}
+    else if(S.mode==='B'){rows=[['كانت تُهدر في الصمام',c.hyd,'f-mute'],['مولَّد',c.gen,'f-gain'],['فاقد التوربين والمولد',c.hyd-c.gen,'f-mute'],['تغيير في حِمل المضخة',0,'f-water']]}
+    else{rows=[['مولَّد',c.gen,'f-gain'],['طاقة إضافية على المضخة',c.extra,'f-waste'],['الصافي',Math.abs(c.net),c.net<0?'f-waste':'f-gain']]}
+    var mx=Math.max.apply(null,rows.map(function(r){return r[1]}).concat([1]));
+    var bh='';
+    rows.forEach(function(r){var pw=power(r[1]);
+      var lbl=r[0]==='الصافي'&&c.net<0?'الصافي (خسارة)':r[0];
+      bh+='<div class="r"><span>'+lbl+'</span><span class="track"><span class="fill '+r[2]+'" style="display:block;width:'+Math.max(r[1]/mx*100,r[1]>0?2:0)+'%"></span></span><span class="t num">'+pw.v+' '+(pw.u==='ميغاواط'?'MW':pw.u==='كيلوواط'?'kW':'W')+'</span></div>'});
+    $('bal').innerHTML=bh;
+
+    var okP=c.dP>3,okD=s.diam>=300,okV=c.vel>=2.5;
+    var items=[
+      [okP,'الضغط المهدور '+nf(c.dP,1)+' بار، أعلى من 3 بار التي تحتاجها الشبكات الداخلية'],
+      [okD,'قطر الأنبوب '+nf(s.diam,0)+' ملم (المطلوب 300 ملم فأكثر)'],
+      [okV,'سرعة التدفق '+nf(c.vel,2)+' م/ث (المطلوب 2.5 م/ث فأكثر)']
+    ];
+    var pass=items.filter(function(i){return i[0]}).length;
+    var vd=$('verdict');
+    vd.textContent=pass===3?'موقع مؤهل':'غير مؤهل: '+(3-pass)+' من 3 شروط غير محققة';
+    vd.className='verdict '+(pass===3?'ok':'no');
+    $('checks').innerHTML=items.map(function(i){return '<li><span class="ic '+(i[0]?'y':'n')+'" aria-hidden="true">'+(i[0]?'✓':'✗')+'</span><span><span class="sr">'+(i[0]?'محقق: ':'غير محقق: ')+'</span>'+i[1]+'</span></li>'}).join('');
+
+    $('pnote').textContent=p&&sameAsPreset(s,p)?p.note:'أرقام معدّلة يدويًا: القدرة = الضغط المهدور × التدفق × الكفاءة. أي رقم لا تعرفه من موقع حقيقي فهو افتراض.';
+    S.last={s:s,c:c,big:big,neg:neg,en:en,mo:mo,cg:cg,pt:pt};
+  }
+  function sameAsPreset(s,p){var v=p.v;
+    return Math.abs(s.q-v.q)<1e-6&&Math.abs(s.pin-v.pin)<1e-6&&Math.abs(s.pout-v.pout)<1e-6&&Math.abs(s.eta*100-v.eta)<1e-6&&Math.abs(s.avail*100-v.avail)<1e-6&&Math.abs(s.diam-v.diam)<1e-6}
+
+  ['pin','pout','eta','avail','diam','tariff','ef','res','pump'].forEach(function(id){$(id).addEventListener('input',render)});
+  $('q').addEventListener('input',render);
+  $('qs').addEventListener('input',function(){var v=Math.pow(10,parseFloat($('qs').value));$('q').value=v<10?Math.round(v*100)/100:v<100?Math.round(v*10)/10:Math.round(v);render()});
+  $('copy').addEventListener('click',function(){
+    var L=S.last;if(!L)return;
+    var t='حاسبة HydroPulse (تقدير حسابي)\n'+
+      'ضغط الخط '+nf(L.s.pin,1)+' بار، عند الخزان '+nf(L.s.pout,1)+' بار، تدفق '+nf(L.s.q,L.s.q<10?2:0)+' لتر/ثانية، كفاءة '+Math.round(L.s.eta*100)+'%\n'+
+      'القدرة: '+(L.neg?'−':'')+L.big.v+' '+L.big.u+'\n'+
+      'الطاقة السنوية: '+L.en.v+' '+L.en.u+'\n'+
+      'القيمة: '+L.mo.v+' '+L.mo.u+' سنويًا\n'+
+      'CO₂ المتجنَّب: '+L.cg.v+' '+L.cg.u+' سنويًا\n'+
+      'يكفي: '+L.pt;
+    var done=function(m){$('copied').textContent=m;setTimeout(function(){$('copied').textContent=''},2500)};
+    try{navigator.clipboard.writeText(t).then(function(){done('نُسخ الملخص')},function(){done('تعذّر النسخ، حدّد النص يدويًا')})}catch(e){done('تعذّر النسخ، حدّد النص يدويًا')}
+  });
+
+  $('tariff').value=S.tariff;$('ef').value=S.ef;$('res').value=S.res;$('pump').value=S.pump;
+  setPreset('abha');
+})();
+</script>
+</body>
+</html>
